@@ -1,0 +1,116 @@
+{
+  "best_model": "Logistic Regression",
+  "selection_method": "Highest mean 5-fold cross-validation F1-score on training data",
+  "train_rows": 4000,
+  "test_rows": 1000,
+  "failure_rate": 0.5002,
+  "cross_validation": [
+    {
+      "model": "Logistic Regression",
+      "cross_validation_f1": 0.7654,
+      "best_parameters": {
+        "model__C": 0.1
+      }
+    },
+    {
+      "model": "XGBoost",
+      "cross_validation_f1": 0.7641,
+      "best_parameters": {}
+    },
+    {
+      "model": "Gradient Boosting",
+      "cross_validation_f1": 0.7611,
+      "best_parameters": {}
+    },
+    {
+      "model": "Random Forest",
+      "cross_validation_f1": 0.7573,
+      "best_parameters": {}
+    },
+    {
+      "model": "Decision Tree",
+      "cross_validation_f1": 0.7069,
+      "best_parameters": {}
+    }
+  ],
+  "results": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.756,
+      "precision": 0.754,
+      "recall": 0.76,
+      "f1_score": 0.757,
+      "roc_auc": 0.8303
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.748,
+      "precision": 0.7366,
+      "recall": 0.772,
+      "f1_score": 0.7539,
+      "roc_auc": 0.8143
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.741,
+      "precision": 0.7386,
+      "recall": 0.746,
+      "f1_score": 0.7423,
+      "roc_auc": 0.8209
+    },
+    {
+      "model": "Gradient Boosting",
+      "accuracy": 0.735,
+      "precision": 0.7273,
+      "recall": 0.752,
+      "f1_score": 0.7394,
+      "roc_auc": 0.8171
+    },
+    {
+      "model": "Decision Tree",
+      "accuracy": 0.707,
+      "precision": 0.7025,
+      "recall": 0.718,
+      "f1_score": 0.7102,
+      "roc_auc": 0.7574
+    }
+  ],
+  "confusion_matrix": [
+    [
+      376,
+      124
+    ],
+    [
+      120,
+      380
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.7580645161290323,
+      "recall": 0.752,
+      "f1-score": 0.7550200803212851,
+      "support": 500.0
+    },
+    "1": {
+      "precision": 0.753968253968254,
+      "recall": 0.76,
+      "f1-score": 0.7569721115537849,
+      "support": 500.0
+    },
+    "accuracy": 0.756,
+    "macro avg": {
+      "precision": 0.7560163850486431,
+      "recall": 0.756,
+      "f1-score": 0.7559960959375349,
+      "support": 1000.0
+    },
+    "weighted avg": {
+      "precision": 0.7560163850486431,
+      "recall": 0.756,
+      "f1-score": 0.7559960959375349,
+      "support": 1000.0
+    }
+  },
+  "data_note": "The supplied dataset is synthetic. Test metrics measure performance on a held-out split of this synthetic dataset, not real network equipment."
+}

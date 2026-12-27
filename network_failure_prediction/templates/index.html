@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Failure Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">NETWORK OPERATIONS / PREDICTIVE MONITORING</div><h1>Network Health Console</h1></div>
+  <div class="status"><span class="dot"></span> ML MODEL ACTIVE</div>
+</header>
+<main class="container">
+  <section class="intro">
+    <div><p class="eyebrow">OVERVIEW</p><h2>Predict failures before they disrupt connectivity.</h2><p class="muted">Analyse historical device-health indicators and estimate failure risk using a trained machine-learning model.</p></div>
+    <div class="model-pill">Selected model <strong>{{ metrics.get('best_model', 'Not available') }}</strong></div>
+  </section>
+
+  <section class="stats">
+    <article class="stat"><span>Historical records</span><strong>{{ "{:,}".format(total) }}</strong><small>Included dataset</small></article>
+    <article class="stat"><span>Failure-labelled records</span><strong>{{ "{:,}".format(failures) }}</strong><small>Target class = 1</small></article>
+    <article class="stat"><span>Models evaluated</span><strong>{{ metrics.get('results', [])|length }}</strong><small>On held-out test data</small></article>
+    <article class="stat"><span>Test records</span><strong>{{ metrics.get('test_rows', 0) }}</strong><small>20% test split</small></article>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">MODEL BENCHMARK</p><h3>Performance comparison</h3></div><span class="muted tiny">Metrics calculated on test data</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>ROC-AUC</th></tr></thead>
+      <tbody>{% for item in metrics.get('results', []) %}<tr class="{% if item.model == metrics.get('best_model') %}best{% endif %}">
+        <td>{{ item.model }}{% if item.model == metrics.get('best_model') %}<span class="best-tag">SELECTED</span>{% endif %}</td>
+        <td>{{ "%.1f"|format(item.accuracy*100) }}%</td><td>{{ "%.1f"|format(item.precision*100) }}%</td><td>{{ "%.1f"|format(item.recall*100) }}%</td><td>{{ "%.1f"|format(item.f1_score*100) }}%</td><td>{{ "%.1f"|format(item.roc_auc*100) }}%</td>
+      </tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="grid">
+    <section class="panel">
+      <p class="eyebrow">PREDICTION TOOL</p><h3>Check a network device</h3>
+      <p class="muted">Enter the current health measurements to estimate its failure risk.</p>
+      <form id="predict-form" class="form-grid">
+        <label>Prediction model<select name="model"><option value="">Best model (recommended)</option>{% for name in available_models %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select></label>
+        <label>Device type<select name="device_type"><option>router</option><option>switch</option><option>server</option><option>firewall</option></select></label>
+        <label>Interface status<select name="interface_status"><option>up</option><option>down</option></select></label>
+        <label>CPU utilization (%)<input name="cpu_utilization" type="number" min="0" max="100" step="0.1" value="75" required></label>
+        <label>Memory utilization (%)<input name="memory_utilization" type="number" min="0" max="100" step="0.1" value="70" required></label>
+        <label>Temperature (°C)<input name="temperature" type="number" min="-20" max="150" step="0.1" value="65" required></label>
+        <label>Packet error rate (%)<input name="packet_error_rate" type="number" min="0" max="100" step="0.01" value="2" required></label>
+        <label>Response time (ms)<input name="response_time_ms" type="number" min="0" step="0.1" value="120" required></label>
+        <label>Uptime (hours)<input name="uptime_hours" type="number" min="0" step="0.1" value="300" required></label>
+        <button type="submit">Predict failure risk <span>→</span></button>
+      </form>
+      <div id="result" class="result hidden" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <p class="eyebrow">RECENT TELEMETRY</p><h3>Sample device records</h3>
+      <p class="muted">A preview of the historical dataset used for training.</p>
+      <div class="table-wrap"><table class="compact"><thead><tr><th>Device</th><th>CPU</th><th>Temp</th><th>Errors</th><th>Actual label</th></tr></thead><tbody>
+      {% for row in sample %}<tr><td>{{ row.device_id }}</td><td>{{ "%.0f"|format(row.cpu_utilization) }}%</td><td>{{ "%.0f"|format(row.temperature) }}°</td><td>{{ "%.1f"|format(row.packet_error_rate) }}%</td><td>{% if row.failure == 1 %}<span class="risk">Failure</span>{% else %}<span class="normal">Normal</span>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+  </section>
+  <section class="panel monitor-panel">
+    <div class="section-head"><div><p class="eyebrow">MONITORING DEMO</p><h3>Live computer telemetry</h3></div><span class="muted tiny" id="monitor-status">Waiting to start</span></div>
+    <p class="muted">Reads current CPU, memory, uptime, network-interface status and network latency from the computer running this app, then predicts its failure risk. It does not directly monitor a separate router or switch.</p>
+    <div class="stats monitor-stats">
+      <article class="stat"><span>Device</span><strong id="mon-device">—</strong><small>Computer running this app</small></article>
+      <article class="stat"><span>CPU</span><strong id="mon-cpu">—</strong><small>Utilization</small></article>
+      <article class="stat"><span>Memory</span><strong id="mon-memory">—</strong><small>Utilization</small></article>
+      <article class="stat"><span>Predicted status</span><strong id="mon-result">—</strong><small id="mon-risk">Risk —</small></article>
+    </div>
+    <button type="button" id="monitor-toggle" class="monitor-button">Start monitoring demo</button>
+  </section>
+  <section class="disclaimer"><strong>Data note:</strong> The CSV is used to train the ML model and remains simulated historical data. The monitoring panel reads live measurements from the computer running this app. Temperature may use a clearly identified fallback if hardware sensors are unavailable. This does not monitor a separate router or switch.</section>
+</main>
+<footer>ML-Based Network Failure Prediction · Academic prototype</footer>
+<script>
+const form = document.getElementById('predict-form');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form).entries());
+  for (const key of ['cpu_utilization','memory_utilization','temperature','packet_error_rate','response_time_ms','uptime_hours']) data[key] = Number(data[key]);
+  const box = document.getElementById('result');
+  box.className = 'result';
+  box.textContent = 'Calculating prediction…';
+  try {
+    const response = await fetch('/api/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Prediction failed');
+    box.className = 'result ' + (result.prediction ? 'result-risk' : 'result-normal');
+    box.innerHTML = `<div><span class="eyebrow">MODEL OUTPUT</span><h3>${result.label}</h3><p>Estimated failure probability: <strong>${result.risk_percent}%</strong></p><div class="meter"><span style="width:${result.risk_percent}%"></span></div><small>Model: ${result.model} · Decision threshold: 50%</small></div>`;
+  } catch (error) {
+    box.className = 'result result-risk';
+    box.textContent = error.message;
+  }
+});
+
+const monitorButton = document.getElementById('monitor-toggle');
+let monitorTimer = null;
+async function fetchMonitorSample() {
+  const status = document.getElementById('monitor-status');
+  try {
+    const response = await fetch('/api/monitor/next');
+    const sample = await response.json();
+    if (!response.ok) throw new Error(sample.error || 'Monitoring request failed');
+    document.getElementById('mon-device').textContent = sample.device_id;
+    document.getElementById('mon-cpu').textContent = Number(sample.telemetry.cpu_utilization).toFixed(1) + '%';
+    document.getElementById('mon-memory').textContent = Number(sample.telemetry.memory_utilization).toFixed(1) + '%';
+    document.getElementById('mon-result').textContent = sample.prediction.label;
+    document.getElementById('mon-risk').textContent = 'Risk ' + sample.prediction.risk_percent + '%';
+    status.textContent = 'Live host readings · refreshed every 3 seconds';
+  } catch (error) { status.textContent = error.message; }
+}
+monitorButton.addEventListener('click', () => {
+  if (monitorTimer) {
+    clearInterval(monitorTimer); monitorTimer = null;
+    monitorButton.textContent = 'Start monitoring demo';
+    document.getElementById('monitor-status').textContent = 'Paused';
+  } else {
+    fetchMonitorSample(); monitorTimer = setInterval(fetchMonitorSample, 3000);
+    monitorButton.textContent = 'Stop monitoring demo';
+  }
+});
+</script>
+</body></html>

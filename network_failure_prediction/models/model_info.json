@@ -1,0 +1,23 @@
+{
+  "features": [
+    "device_type",
+    "cpu_utilization",
+    "memory_utilization",
+    "temperature",
+    "packet_error_rate",
+    "interface_status",
+    "response_time_ms",
+    "uptime_hours"
+  ],
+  "best_model": "Logistic Regression",
+  "threshold": 0.5,
+  "selection_method": "Highest mean 5-fold cross-validation F1-score on training data",
+  "dataset_type": "synthetic",
+  "available_models": [
+    "Logistic Regression",
+    "Decision Tree",
+    "Random Forest",
+    "Gradient Boosting",
+    "XGBoost"
+  ]
+}
